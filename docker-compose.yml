@@ -1,0 +1,33 @@
+# Local development stack. Credentials below are throwaway dev values (not secrets).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: credits
+      POSTGRES_PASSWORD: credits
+      POSTGRES_DB: credits
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U credits -d credits"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://credits:credits@db:5432/credits?sslmode=disable
+      # Override with a real secret outside local dev: SIGNING_SECRET=... docker compose up -d
+      SIGNING_SECRET: ${SIGNING_SECRET:-test-signing-secret-do-not-use-in-prod}
+      LISTEN_ADDR: ":8080"
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+volumes:
+  pgdata:
